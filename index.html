@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Steb Prestige Perfumes - Sales Inventory</title>
+
+<style>
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;}
+body{margin:0;background:#f4f6f9;}
+header{background:#111827;color:#fff;text-align:center;padding:20px;}
+.container{width:95%;max-width:1200px;margin:auto;padding:20px;}
+.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-bottom:20px;}
+.card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.1);text-align:center;}
+.form{background:#fff;padding:20px;border-radius:10px;margin-bottom:20px;}
+input{padding:8px;margin:5px;}
+button{padding:8px 12px;border:none;border-radius:5px;cursor:pointer;}
+.add{background:#2563eb;color:white;}
+.edit{background:#16a34a;color:white;}
+.delete{background:#dc2626;color:white;}
+.sell{background:#9333ea;color:white;}
+table{width:100%;border-collapse:collapse;background:white;margin-top:20px;}
+th,td{border:1px solid #ddd;padding:10px;text-align:center;}
+th{background:#111827;color:white;}
+h3{margin-top:40px;}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Steb Prestige Perfumes</h1>
+<p>Sales Inventory System</p>
+</header>
+
+<div class="container">
+
+<div class="dashboard">
+  <div class="card"><h2 id="productCount">0</h2><p>Products</p></div>
+  <div class="card"><h2 id="stockCount">0</h2><p>Total Stock</p></div>
+  <div class="card"><h2 id="inventoryTotal">₱0.00</h2><p>Inventory Value</p></div>
+  <div class="card"><h2 id="salesTotal">₱0.00</h2><p>Total Sales</p></div>
+</div>
+
+<div class="form">
+<h2>Add Product</h2>
+<input id="product" placeholder="Product Name">
+<input id="quantity" type="number" placeholder="Quantity">
+<input id="price" type="number" placeholder="Price (₱)" step="0.01">
+<button class="add" onclick="addProduct()">Add Product</button>
+</div>
+
+<input id="search" placeholder="Search Product" onkeyup="render()" style="width:300px;padding:10px;">
+
+<table>
+<thead>
+<tr>
+  <th>Product</th>
+  <th>Quantity</th>
+  <th>Price</th>
+  <th>Total Value</th>
+  <th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+<h3>Sales History</h3>
+<table>
+<thead>
+<tr>
+  <th>Date</th>
+  <th>Product</th>
+  <th>Qty Sold</th>
+  <th>Price</th>
+  <th>Total</th>
+  <th>Actions</th>
+</tr>
+</thead>
+<tbody id="salesBody"></tbody>
+</table>
+
+</div>
+
+<script>
+let inventory = JSON.parse(localStorage.getItem("stebInventory")) || [];
+let sales = JSON.parse(localStorage.getItem("stebSalesHistory")) || [];
+
+function save(){
+  localStorage.setItem("stebInventory", JSON.stringify(inventory));
+  localStorage.setItem("stebSalesHistory", JSON.stringify(sales));
+}
+
+function peso(n){
+  return "₱" + Number(n).toLocaleString("en-PH",{minimumFractionDigits:2});
+}
+
+function addProduct(){
+  const product = productInput.value.trim();
+  const quantity = Number(quantityInput.value);
+  const price = Number(priceInput.value);
+  if(!product || quantity < 0 || price < 0) return alert("Invalid input");
+  inventory.push({product, quantity, price});
+  save(); render();
+  productInput.value = quantityInput.value = priceInput.value = "";
+}
+
+function updateQuantity(index, value){
+  const qty = Number(value);
+  if(qty < 0) return;
+  inventory[index].quantity = qty;
+  save(); render();
+}
+
+function updatePrice(index, value){
+  const price = Number(value);
+  if(price < 0) return;
+  inventory[index].price = price;
+  save(); render();
+}
+
+function sellProduct(i){
+  const item = inventory[i];
+  const qty = Number(prompt(`Sell how many?\nAvailable: ${item.quantity}`));
+  if(!qty || qty <= 0 || qty > item.quantity) return;
+
+  item.quantity -= qty;
+  sales.push({
+    product: item.product,
+    qty,
+    price: item.price,
+    date: new Date().toLocaleString()
+  });
+
+  save(); render();
+}
+
+function revertSale(index){
+  const s = sales[index];
+  const item = inventory.find(p => p.product === s.product);
+  if(item) item.quantity += s.qty;
+  sales.splice(index,1);
+  save(); render();
+}
+
+function editSale(index){
+  const s = sales[index];
+  const item = inventory.find(p => p.product === s.product);
+  if(!item) return alert("Product missing");
+
+  const newQty = Number(prompt("New sold quantity:", s.qty));
+  if(!newQty || newQty <= 0) return;
+
+  const diff = newQty - s.qty;
+  if(diff > item.quantity) return alert("Not enough stock");
+
+  item.quantity -= diff;
+  s.qty = newQty;
+
+  save(); render();
+}
+
+function render(){
+  tableBody.innerHTML = "";
+  salesBody.innerHTML = "";
+
+  let stock = 0, invValue = 0, prodCount = 0, salesTotal = 0;
+  const search = searchInput.value.toLowerCase();
+
+  inventory.forEach((i, idx) => {
+    if(i.product.toLowerCase().includes(search)){
+      prodCount++;
+      stock += i.quantity;
+      invValue += i.quantity * i.price;
+
+      tableBody.innerHTML += `
+      <tr>
+        <td>${i.product}</td>
+        <td>
+          <input type="number" min="0" value="${i.quantity}"
+            onchange="updateQuantity(${idx}, this.value)" style="width:80px;">
+        </td>
+        <td>
+          <input type="number" min="0" step="0.01" value="${i.price}"
+            onchange="updatePrice(${idx}, this.value)" style="width:90px;">
+        </td>
+        <td>${peso(i.quantity * i.price)}</td>
+        <td>
+          <button class="sell" onclick="sellProduct(${idx})">Sell</button>
+          <button class="delete" onclick="inventory.splice(${idx},1);save();render()">Delete</button>
+        </td>
+      </tr>`;
+    }
+  });
+
+  sales.forEach((s, i) => {
+    salesTotal += s.qty * s.price;
+    salesBody.innerHTML += `
+    <tr>
+      <td>${s.date}</td>
+      <td>${s.product}</td>
+      <td>${s.qty}</td>
+      <td>${peso(s.price)}</td>
+      <td>${peso(s.qty * s.price)}</td>
+      <td>
+        <button class="edit" onclick="editSale(${i})">Edit</button>
+        <button class="delete" onclick="revertSale(${i})">Revert</button>
+      </td>
+    </tr>`;
+  });
+
+  productCount.innerText = prodCount;
+  stockCount.innerText = stock;
+  inventoryTotal.innerText = peso(invValue);
+  salesTotalEl.innerText = peso(salesTotal);
+}
+
+const productInput = product;
+const quantityInput = quantity;
+const priceInput = price;
+const searchInput = search;
+const salesTotalEl = document.getElementById("salesTotal");
+
+render();
+</script>
+
+</body>
+</html>
