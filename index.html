@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Steb Prestige Perfumes - Sales Inventory</title>
+<title>7K Fragrance - Sales Inventory</title>
 
 <style>
 *{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;}
 body{margin:0;background:#f4f6f9;}
-header{background:#111827;color:#fff;text-align:center;padding:20px;}
+header{background:#111827;color:#fff;text-align:center;padding:20px;position:relative;}
 .container{width:95%;max-width:1200px;margin:auto;padding:20px;}
 .dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-bottom:20px;}
 .card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.1);text-align:center;}
@@ -28,9 +28,24 @@ h3{margin-top:40px;}
 
 <body>
 
+<!-- ✅ LOGIN PAGE -->
+<div id="loginPage" style="display:flex;justify-content:center;align-items:center;height:100vh;">
+  <div style="background:white;padding:30px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.2);text-align:center;">
+    <h2>Login</h2>
+    <input id="username" placeholder="Username"><br>
+    <input id="password" type="password" placeholder="Password"><br><br>
+    <button onclick="login()" style="background:#2563eb;color:white;">Login</button>
+    <p id="loginError" style="color:red;"></p>
+  </div>
+</div>
+
+<!-- ✅ MAIN APP -->
+<div id="app" style="display:none;">
+
 <header>
 <h1>7K Fragrance</h1>
 <p>Sales Inventory System</p>
+<button onclick="logout()" style="position:absolute;right:20px;top:20px;background:red;color:white;">Logout</button>
 </header>
 
 <div class="container">
@@ -81,8 +96,39 @@ h3{margin-top:40px;}
 </table>
 
 </div>
+</div>
 
 <script>
+// ✅ LOGIN SYSTEM
+const defaultUser = { username: "admin", password: "1234" };
+
+if(localStorage.getItem("loggedIn") === "true"){
+  showApp();
+}
+
+function login(){
+  const user = username.value;
+  const pass = password.value;
+
+  if(user === defaultUser.username && pass === defaultUser.password){
+    localStorage.setItem("loggedIn", "true");
+    showApp();
+  } else {
+    loginError.innerText = "Invalid login!";
+  }
+}
+
+function showApp(){
+  loginPage.style.display = "none";
+  app.style.display = "block";
+}
+
+function logout(){
+  localStorage.setItem("loggedIn", "false");
+  location.reload();
+}
+
+// ✅ YOUR ORIGINAL SYSTEM (UNCHANGED DATA)
 let inventory = JSON.parse(localStorage.getItem("stebInventory")) || [];
 let sales = JSON.parse(localStorage.getItem("stebSalesHistory")) || [];
 
@@ -100,8 +146,10 @@ function addProduct(){
   const quantity = Number(quantityInput.value);
   const price = Number(priceInput.value);
   if(!product || quantity < 0 || price < 0) return alert("Invalid input");
+
   inventory.push({product, quantity, price});
   save(); render();
+
   productInput.value = quantityInput.value = priceInput.value = "";
 }
 
@@ -146,7 +194,6 @@ function revertSale(index){
 function editSale(index){
   const s = sales[index];
   const item = inventory.find(p => p.product === s.product);
-  if(!item) return alert("Product missing");
 
   const newQty = Number(prompt("New sold quantity:", s.qty));
   if(!newQty || newQty <= 0) return;
@@ -176,14 +223,8 @@ function render(){
       tableBody.innerHTML += `
       <tr>
         <td>${i.product}</td>
-        <td>
-          <input type="number" min="0" value="${i.quantity}"
-            onchange="updateQuantity(${idx}, this.value)" style="width:80px;">
-        </td>
-        <td>
-          <input type="number" min="0" step="0.01" value="${i.price}"
-            onchange="updatePrice(${idx}, this.value)" style="width:90px;">
-        </td>
+        <td><input type="number" value="${i.quantity}" onchange="updateQuantity(${idx}, this.value)" style="width:80px;"></td>
+        <td><input type="number" value="${i.price}" onchange="updatePrice(${idx}, this.value)" style="width:90px;"></td>
         <td>${peso(i.quantity * i.price)}</td>
         <td>
           <button class="sell" onclick="sellProduct(${idx})">Sell</button>
@@ -212,14 +253,13 @@ function render(){
   productCount.innerText = prodCount;
   stockCount.innerText = stock;
   inventoryTotal.innerText = peso(invValue);
-  salesTotalEl.innerText = peso(salesTotal);
+  document.getElementById("salesTotal").innerText = peso(salesTotal);
 }
 
 const productInput = product;
 const quantityInput = quantity;
 const priceInput = price;
 const searchInput = search;
-const salesTotalEl = document.getElementById("salesTotal");
 
 render();
 </script>
