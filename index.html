@@ -1,267 +1,349 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>7K Fragrance - Sales Inventory</title>
+<title>Advanced Inventory System</title>
+
+<!-- ✅ FIXED -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
-*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif;}
-body{margin:0;background:#f4f6f9;}
-header{background:#111827;color:#fff;text-align:center;padding:20px;position:relative;}
-.container{width:95%;max-width:1200px;margin:auto;padding:20px;}
-.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px;margin-bottom:20px;}
-.card{background:#fff;padding:20px;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.1);text-align:center;}
-.form{background:#fff;padding:20px;border-radius:10px;margin-bottom:20px;}
-input{padding:8px;margin:5px;}
-button{padding:8px 12px;border:none;border-radius:5px;cursor:pointer;}
-.add{background:#2563eb;color:white;}
-.edit{background:#16a34a;color:white;}
-.delete{background:#dc2626;color:white;}
-.sell{background:#9333ea;color:white;}
-table{width:100%;border-collapse:collapse;background:white;margin-top:20px;}
-th,td{border:1px solid #ddd;padding:10px;text-align:center;}
-th{background:#111827;color:white;}
-h3{margin-top:40px;}
+:root{
+ --bg:#0f172a;
+ --text:#fff;
+ --card:#1e293b;
+ --header:#334155;
+}
+.light{
+ --bg:#f1f5f9;
+ --text:#000;
+ --card:#fff;
+ --header:#e2e8f0;
+}
+body{
+ background:var(--bg);
+ color:var(--text);
+ font-family:Segoe UI;
+ padding:20px;
+}
+h1{text-align:center}
+
+.cards{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+ gap:10px;
+ margin-bottom:20px;
+}
+
+.card{
+ background:linear-gradient(135deg,#6366f1,#1e3a8a);
+ padding:15px;
+ border-radius:12px;
+ text-align:center;
+}
+
+input{
+ padding:8px;
+ margin:5px;
+ border-radius:8px;
+ border:none;
+}
+
+button{
+ padding:8px 12px;
+ border:none;
+ border-radius:8px;
+ background:#22c55e;
+ color:white;
+ cursor:pointer;
+}
+.delete{background:#ef4444}
+
+table{
+ width:100%;
+ margin-top:15px;
+ background:var(--card);
+ border-collapse:collapse;
+}
+th{background:var(--header)}
+th,td{padding:10px;text-align:center}
+
+#receipt{
+ position:fixed;
+ top:50%;left:50%;
+ transform:translate(-50%,-50%);
+ background:#fff;
+ color:#000;
+ padding:20px;
+ border-radius:10px;
+ display:none;
+}
+
+#themeBtn{
+ display:block;
+ margin:10px auto;
+ background:#3b82f6;
+}
 </style>
 </head>
 
 <body>
 
-<!-- ✅ LOGIN PAGE -->
-<div id="loginPage" style="display:flex;justify-content:center;align-items:center;height:100vh;">
-  <div style="background:white;padding:30px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.2);text-align:center;">
-    <h2>Login</h2>
-    <input id="username" placeholder="Username"><br>
-    <input id="password" type="password" placeholder="Password"><br><br>
-    <button onclick="login()" style="background:#2563eb;color:white;">Login</button>
-    <p id="loginError" style="color:red;"></p>
-  </div>
+<h1>📦 Advanced Inventory</h1>
+<button onclick="toggleTheme()" id="themeBtn">🌙 Dark Mode</button>
+
+<div class="cards">
+<div class="card">Products: <span id="pCount"></span></div>
+<div class="card">Stock: <span id="stock"></span></div>
+<div class="card">Value: ₱<span id="value"></span></div>
+<div class="card">Sales: ₱<span id="salesTotal"></span></div>
 </div>
 
-<!-- ✅ MAIN APP -->
-<div id="app" style="display:none;">
+<input id="search" placeholder="Search..." onkeyup="render()">
 
-<header>
-<h1>7K Fragrance</h1>
-<p>Sales Inventory System</p>
-<button onclick="logout()" style="position:absolute;right:20px;top:20px;background:red;color:white;">Logout</button>
-</header>
+<h3>Add Product</h3>
+<input id="name" placeholder="Name">
+<input id="qty" type="number" placeholder="Qty">
+<input id="price" type="number" placeholder="Price">
+<button onclick="addProduct()">Add</button>
 
-<div class="container">
+<canvas id="chart" height="100"></canvas>
 
-<div class="dashboard">
-  <div class="card"><h2 id="productCount">0</h2><p>Products</p></div>
-  <div class="card"><h2 id="stockCount">0</h2><p>Total Stock</p></div>
-  <div class="card"><h2 id="inventoryTotal">₱0.00</h2><p>Inventory Value</p></div>
-  <div class="card"><h2 id="salesTotal">₱0.00</h2><p>Total Sales</p></div>
-</div>
-
-<div class="form">
-<h2>Add Product</h2>
-<input id="product" placeholder="Product Name">
-<input id="quantity" type="number" placeholder="Quantity">
-<input id="price" type="number" placeholder="Price (₱)" step="0.01">
-<button class="add" onclick="addProduct()">Add Product</button>
-</div>
-
-<input id="search" placeholder="Search Product" onkeyup="render()" style="width:300px;padding:10px;">
-
+<h3>Products</h3>
 <table>
 <thead>
 <tr>
-  <th>Product</th>
-  <th>Quantity</th>
-  <th>Price</th>
-  <th>Total Value</th>
-  <th>Actions</th>
+<th>Name</th>
+<th>Qty</th>
+<th>Price</th>
+<th>Sell</th>
+<th>Actions</th>
 </tr>
 </thead>
-<tbody id="tableBody"></tbody>
+<tbody id="products"></tbody>
 </table>
 
 <h3>Sales History</h3>
 <table>
 <thead>
 <tr>
-  <th>Date</th>
-  <th>Product</th>
-  <th>Qty Sold</th>
-  <th>Price</th>
-  <th>Total</th>
-  <th>Actions</th>
+<th>Product</th>
+<th>Qty</th>
+<th>Total</th>
+<th>Action</th>
 </tr>
 </thead>
-<tbody id="salesBody"></tbody>
+<tbody id="sales"></tbody>
 </table>
 
-</div>
-</div>
+<div id="receipt"></div>
 
 <script>
-// ✅ LOGIN SYSTEM
-const defaultUser = { username: "7kfragrances021926", password: "papapenjiloves7k" };
 
-if(localStorage.getItem("loggedIn") === "true"){
-  showApp();
+/* ELEMENTS FIRST ✅ */
+let productsTable=document.getElementById("products");
+let salesTable=document.getElementById("sales");
+let pCount=document.getElementById("pCount");
+let stockSpan=document.getElementById("stock");
+let valueSpan=document.getElementById("value");
+let salesTotalSpan=document.getElementById("salesTotal");
+
+/* DATA */
+let products = JSON.parse(localStorage.getItem("products")) || [];
+let sales = JSON.parse(localStorage.getItem("sales")) || [];
+
+/* DEFAULT PRODUCTS ✅ SAFE */
+if (products.length === 0) {
+[
+"Marine","Ignite","Azure","Pure","Cloud","Chic","Wild","Titan",
+"Gold","Victory","Pulse","Crush","Amethyst","Elixir","Blush",
+"Fleur","Ember","Rebel","Velvet","Legacy","Velocity","Rouge","Lumiere"
+].forEach(name => {
+products.push({
+id: Date.now() + Math.random(),
+name,
+qty: 3,
+price: 300
+});
+});
+localStorage.setItem("products", JSON.stringify(products));
 }
 
-function login(){
-  const user = username.value;
-  const pass = password.value;
-
-  if(user === defaultUser.username && pass === defaultUser.password){
-    localStorage.setItem("loggedIn", "true");
-    showApp();
-  } else {
-    loginError.innerText = "Invalid login!";
-  }
-}
-
-function showApp(){
-  loginPage.style.display = "none";
-  app.style.display = "block";
-}
-
-function logout(){
-  localStorage.setItem("loggedIn", "false");
-  location.reload();
-}
-
-// ✅ YOUR ORIGINAL SYSTEM (UNCHANGED DATA)
-let inventory = JSON.parse(localStorage.getItem("stebInventory")) || [];
-let sales = JSON.parse(localStorage.getItem("stebSalesHistory")) || [];
-
-function save(){
-  localStorage.setItem("stebInventory", JSON.stringify(inventory));
-  localStorage.setItem("stebSalesHistory", JSON.stringify(sales));
-}
-
-function peso(n){
-  return "₱" + Number(n).toLocaleString("en-PH",{minimumFractionDigits:2});
-}
-
+/* ADD ✅ FIXED */
 function addProduct(){
-  const product = productInput.value.trim();
-  const quantity = Number(quantityInput.value);
-  const price = Number(priceInput.value);
-  if(!product || quantity < 0 || price < 0) return alert("Invalid input");
+let n = document.getElementById("name").value;
+let q = Number(document.getElementById("qty").value);
+let p = Number(document.getElementById("price").value);
 
-  inventory.push({product, quantity, price});
-  save(); render();
+if(n && q>0 && p>0){
+products.push({id:Date.now(),name:n,qty:q,price:p});
+save();
 
-  productInput.value = quantityInput.value = priceInput.value = "";
+/* clear fields */
+document.getElementById("name").value="";
+document.getElementById("qty").value="";
+document.getElementById("price").value="";
+}
 }
 
-function updateQuantity(index, value){
-  const qty = Number(value);
-  if(qty < 0) return;
-  inventory[index].quantity = qty;
-  save(); render();
+/* EDIT QTY ✅ */
+function updateQty(id,val){
+let p = products.find(x=>x.id==id);
+if(p){
+p.qty = Number(val);
+save();
+}
 }
 
-function updatePrice(index, value){
-  const price = Number(value);
-  if(price < 0) return;
-  inventory[index].price = price;
-  save(); render();
+/* SELL ✅ FIXED */
+function sell(id){
+let qtySell = Number(prompt("Qty to sell:"));
+let p = products.find(x=>x.id==id);
+
+if(!p || !qtySell || qtySell<=0 || qtySell>p.qty) return;
+
+p.qty -= qtySell;
+
+let total = qtySell * p.price;
+
+sales.push({
+id:Date.now(),
+productId:p.id,
+name:p.name,
+qty:qtySell,
+total
+});
+
+showReceipt(p.name,qtySell,total);
+save();
 }
 
-function sellProduct(i){
-  const item = inventory[i];
-  const qty = Number(prompt(`Sell how many?\nAvailable: ${item.quantity}`));
-  if(!qty || qty <= 0 || qty > item.quantity) return;
+/* REVERT ✅ FIXED */
+function revert(id){
+let s = sales.find(x=>x.id==id);
+if(!s) return;
 
-  item.quantity -= qty;
-  sales.push({
-    product: item.product,
-    qty,
-    price: item.price,
-    date: new Date().toLocaleString()
-  });
+let p = products.find(x=>x.id==s.productId) || products.find(x=>x.name==s.name);
 
-  save(); render();
+if(p){
+p.qty += s.qty;
 }
 
-function revertSale(index){
-  const s = sales[index];
-  const item = inventory.find(p => p.product === s.product);
-  if(item) item.quantity += s.qty;
-  sales.splice(index,1);
-  save(); render();
+sales = sales.filter(x=>x.id!=id);
+save();
 }
 
-function editSale(index){
-  const s = sales[index];
-  const item = inventory.find(p => p.product === s.product);
-
-  const newQty = Number(prompt("New sold quantity:", s.qty));
-  if(!newQty || newQty <= 0) return;
-
-  const diff = newQty - s.qty;
-  if(diff > item.quantity) return alert("Not enough stock");
-
-  item.quantity -= diff;
-  s.qty = newQty;
-
-  save(); render();
+/* RECEIPT */
+function showReceipt(name,qty,total){
+let r=document.getElementById("receipt");
+r.innerHTML=`
+<h3>Receipt</h3>
+Product: ${name}<br>
+Qty: ${qty}<br>
+Total: ₱${total}<br><br>
+<button onclick="window.print()">🖨 Print</button>
+<button onclick="closeReceipt()">Close</button>
+`;
+r.style.display="block";
 }
 
-function render(){
-  tableBody.innerHTML = "";
-  salesBody.innerHTML = "";
-
-  let stock = 0, invValue = 0, prodCount = 0, salesTotal = 0;
-  const search = searchInput.value.toLowerCase();
-
-  inventory.forEach((i, idx) => {
-    if(i.product.toLowerCase().includes(search)){
-      prodCount++;
-      stock += i.quantity;
-      invValue += i.quantity * i.price;
-
-      tableBody.innerHTML += `
-      <tr>
-        <td>${i.product}</td>
-        <td><input type="number" value="${i.quantity}" onchange="updateQuantity(${idx}, this.value)" style="width:80px;"></td>
-        <td><input type="number" value="${i.price}" onchange="updatePrice(${idx}, this.value)" style="width:90px;"></td>
-        <td>${peso(i.quantity * i.price)}</td>
-        <td>
-          <button class="sell" onclick="sellProduct(${idx})">Sell</button>
-          <button class="delete" onclick="inventory.splice(${idx},1);save();render()">Delete</button>
-        </td>
-      </tr>`;
-    }
-  });
-
-  sales.forEach((s, i) => {
-    salesTotal += s.qty * s.price;
-    salesBody.innerHTML += `
-    <tr>
-      <td>${s.date}</td>
-      <td>${s.product}</td>
-      <td>${s.qty}</td>
-      <td>${peso(s.price)}</td>
-      <td>${peso(s.qty * s.price)}</td>
-      <td>
-        <button class="edit" onclick="editSale(${i})">Edit</button>
-        <button class="delete" onclick="revertSale(${i})">Revert</button>
-      </td>
-    </tr>`;
-  });
-
-  productCount.innerText = prodCount;
-  stockCount.innerText = stock;
-  inventoryTotal.innerText = peso(invValue);
-  document.getElementById("salesTotal").innerText = peso(salesTotal);
+function closeReceipt(){
+document.getElementById("receipt").style.display="none";
 }
 
-const productInput = product;
-const quantityInput = quantity;
-const priceInput = price;
-const searchInput = search;
+/* DELETE */
+function del(id){
+products = products.filter(p=>p.id!=id);
+save();
+}
 
+/* SAVE */
+function save(){
+localStorage.setItem("products",JSON.stringify(products));
+localStorage.setItem("sales",JSON.stringify(sales));
 render();
+}
+
+/* RENDER ✅ */
+function render(){
+let searchText = document.getElementById("search").value.toLowerCase();
+
+let pHTML="",stock=0,value=0;
+
+products
+.filter(p=>p.name.toLowerCase().includes(searchText))
+.forEach(p=>{
+stock += p.qty;
+value += p.qty * p.price;
+
+pHTML += `
+<tr>
+<td>${p.name}</td>
+<td><input type="number" value="${p.qty}" onchange="updateQty(${p.id}, this.value)"></td>
+<td>${p.price}</td>
+<td><button onclick="sell(${p.id})">Sell</button></td>
+<td><button class="delete" onclick="del(${p.id})">X</button></td>
+</tr>`;
+});
+
+productsTable.innerHTML = pHTML;
+
+/* SALES */
+let sHTML="",totalSales=0;
+sales.forEach(s=>{
+totalSales+=s.total;
+
+sHTML+=`
+<tr>
+<td>${s.name}</td>
+<td>${s.qty}</td>
+<td>${s.total}</td>
+<td><button onclick="revert(${s.id})">Revert</button></td>
+</tr>`;
+});
+salesTable.innerHTML=sHTML;
+
+/* STATS */
+pCount.innerText=products.length;
+stockSpan.innerText=stock;
+valueSpan.innerText=value;
+salesTotalSpan.innerText=totalSales;
+
+updateChart();
+}
+
+/* CHART */
+let ctx=document.getElementById("chart").getContext("2d");
+let chart=new Chart(ctx,{
+type:"bar",
+data:{labels:[],datasets:[{label:"Sales",data:[],backgroundColor:"#22c55e"}]}
+});
+
+function updateChart(){
+let map={};
+sales.forEach(s=>{
+map[s.name]=(map[s.name]||0)+s.total;
+});
+chart.data.labels=Object.keys(map);
+chart.data.datasets[0].data=Object.values(map);
+chart.update();
+}
+
+/* THEME */
+function toggleTheme(){
+document.body.classList.toggle("light");
+let isLight=document.body.classList.contains("light");
+themeBtn.innerText=isLight?"🌙 Dark Mode":"☀️ Light Mode";
+localStorage.setItem("theme",isLight?"light":"dark");
+}
+
+if(localStorage.getItem("theme")==="light"){
+document.body.classList.add("light");
+themeBtn.innerText="☀️ Light Mode";
+}
+
+/* START */
+render();
+
 </script>
 
 </body>
