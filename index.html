@@ -3,7 +3,6 @@
 <head>
 <title>Advanced Inventory System</title>
 
-<!-- ✅ FIXED -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
@@ -13,18 +12,21 @@
  --card:#1e293b;
  --header:#334155;
 }
+
 .light{
  --bg:#f1f5f9;
  --text:#000;
  --card:#fff;
  --header:#e2e8f0;
 }
+
 body{
  background:var(--bg);
  color:var(--text);
  font-family:Segoe UI;
  padding:20px;
 }
+
 h1{text-align:center}
 
 .cards{
@@ -56,6 +58,7 @@ button{
  color:white;
  cursor:pointer;
 }
+
 .delete{background:#ef4444}
 
 table{
@@ -64,18 +67,57 @@ table{
  background:var(--card);
  border-collapse:collapse;
 }
+
 th{background:var(--header)}
 th,td{padding:10px;text-align:center}
 
+/* RECEIPT */
 #receipt{
  position:fixed;
- top:50%;left:50%;
+ top:50%;
+ left:50%;
  transform:translate(-50%,-50%);
  background:#fff;
  color:#000;
  padding:20px;
  border-radius:10px;
  display:none;
+ width:320px;
+}
+
+/* ✅ ✅ FINAL PRINT FIX (THIS IS THE KEY) */
+@media print {
+
+body *{
+ display:none !important;
+}
+
+#receipt,
+#receipt *{
+ display:block !important;
+ color:black !important;
+}
+
+#receipt{
+ position:absolute;
+ top:0;
+ left:0;
+ width:100%;
+ background:white;
+ padding:20px;
+}
+
+#receipt table{
+ width:100%;
+ border-collapse:collapse;
+}
+
+#receipt th,
+#receipt td{
+ border:1px solid black;
+ padding:8px;
+ text-align:center;
+}
 }
 
 #themeBtn{
@@ -138,121 +180,119 @@ th,td{padding:10px;text-align:center}
 <div id="receipt"></div>
 
 <script>
-
-/* ELEMENTS FIRST ✅ */
-let productsTable=document.getElementById("products");
-let salesTable=document.getElementById("sales");
-let pCount=document.getElementById("pCount");
-let stockSpan=document.getElementById("stock");
-let valueSpan=document.getElementById("value");
-let salesTotalSpan=document.getElementById("salesTotal");
+/* ELEMENTS */
+const productsTable = document.getElementById("products");
+const salesTable = document.getElementById("sales");
+const pCount = document.getElementById("pCount");
+const stockSpan = document.getElementById("stock");
+const valueSpan = document.getElementById("value");
+const salesTotalSpan = document.getElementById("salesTotal");
+const receipt = document.getElementById("receipt");
 
 /* DATA */
 let products = JSON.parse(localStorage.getItem("products")) || [];
 let sales = JSON.parse(localStorage.getItem("sales")) || [];
 
-/* DEFAULT PRODUCTS ✅ SAFE */
-if (products.length === 0) {
-[
-"Marine","Ignite","Azure","Pure","Cloud","Chic","Wild","Titan",
-"Gold","Victory","Pulse","Crush","Amethyst","Elixir","Blush",
-"Fleur","Ember","Rebel","Velvet","Legacy","Velocity","Rouge","Lumiere"
-].forEach(name => {
-products.push({
-id: Date.now() + Math.random(),
-name,
-qty: 3,
-price: 300
+/* DEFAULT PRODUCTS */
+if(products.length === 0){
+["Marine","Ignite","Azure","Pure","Cloud","Chic"].forEach(n=>{
+products.push({id:Date.now()+Math.random(),name:n,qty:3,price:300});
 });
-});
-localStorage.setItem("products", JSON.stringify(products));
+localStorage.setItem("products",JSON.stringify(products));
 }
 
-/* ADD ✅ FIXED */
+/* ADD PRODUCT ✅ */
 function addProduct(){
-let n = document.getElementById("name").value;
-let q = Number(document.getElementById("qty").value);
-let p = Number(document.getElementById("price").value);
+const n = document.getElementById("name").value;
+const q = Number(document.getElementById("qty").value);
+const p = Number(document.getElementById("price").value);
 
 if(n && q>0 && p>0){
 products.push({id:Date.now(),name:n,qty:q,price:p});
 save();
-
-/* clear fields */
-document.getElementById("name").value="";
-document.getElementById("qty").value="";
-document.getElementById("price").value="";
+name.value=""; qty.value=""; price.value="";
 }
 }
 
-/* EDIT QTY ✅ */
-function updateQty(id,val){
-let p = products.find(x=>x.id==id);
-if(p){
-p.qty = Number(val);
-save();
-}
-}
-
-/* SELL ✅ FIXED */
+/* SELL */
 function sell(id){
-let qtySell = Number(prompt("Qty to sell:"));
-let p = products.find(x=>x.id==id);
-
-if(!p || !qtySell || qtySell<=0 || qtySell>p.qty) return;
+const qtySell = Number(prompt("Qty to sell:"));
+const p = products.find(x=>x.id==id);
+if(!p || qtySell<=0 || qtySell>p.qty) return;
 
 p.qty -= qtySell;
 
-let total = qtySell * p.price;
+const total = qtySell * p.price;
+const receiptNo = "RCPT-" + Date.now();
+const date = new Date().toLocaleString();
 
 sales.push({
 id:Date.now(),
 productId:p.id,
 name:p.name,
 qty:qtySell,
-total
+price:p.price,
+total,
+receiptNo,
+date
 });
 
-showReceipt(p.name,qtySell,total);
+showReceipt(p.name,qtySell,p.price,total,receiptNo,date);
 save();
 }
 
-/* REVERT ✅ FIXED */
-function revert(id){
-let s = sales.find(x=>x.id==id);
-if(!s) return;
+/* RECEIPT ✅ EXACTLY WHAT YOU WANT */
+function showReceipt(name,qty,price,total,receiptNo,date){
+receipt.innerHTML = `
+<h2>7K Fragrances</h2>
+<p>888 Lim Apt. Kinasang-an Pardo Cebu City</p>
+<p>09391332850</p>
+<hr>
 
-let p = products.find(x=>x.id==s.productId) || products.find(x=>x.name==s.name);
+<p><b>Receipt No:</b> ${receiptNo}</p>
+<p><b>Date:</b> ${date}</p>
 
-if(p){
-p.qty += s.qty;
-}
+<table>
+<tr>
+<th>Description</th>
+<th>Qty</th>
+<th>Price</th>
+<th>Amount</th>
+</tr>
+<tr>
+<td>${name}</td>
+<td>${qty}</td>
+<td>₱${price}</td>
+<td>₱${total}</td>
+</tr>
+</table>
 
-sales = sales.filter(x=>x.id!=id);
-save();
-}
+<hr>
+<h3>Total: ₱${total}</h3>
 
-/* RECEIPT */
-function showReceipt(name,qty,total){
-let r=document.getElementById("receipt");
-r.innerHTML=`
-<h3>Receipt</h3>
-Product: ${name}<br>
-Qty: ${qty}<br>
-Total: ₱${total}<br><br>
 <button onclick="window.print()">🖨 Print</button>
 <button onclick="closeReceipt()">Close</button>
 `;
-r.style.display="block";
+receipt.style.display="block";
 }
 
 function closeReceipt(){
-document.getElementById("receipt").style.display="none";
+receipt.style.display="none";
 }
 
 /* DELETE */
 function del(id){
 products = products.filter(p=>p.id!=id);
+save();
+}
+
+/* REVERT */
+function revert(id){
+const s = sales.find(x=>x.id==id);
+if(!s) return;
+const p = products.find(x=>x.id==s.productId);
+if(p) p.qty += s.qty;
+sales = sales.filter(x=>x.id!=id);
 save();
 }
 
@@ -263,35 +303,27 @@ localStorage.setItem("sales",JSON.stringify(sales));
 render();
 }
 
-/* RENDER ✅ */
+/* RENDER */
 function render(){
-let searchText = document.getElementById("search").value.toLowerCase();
+let pHTML="", stock=0, value=0;
 
-let pHTML="",stock=0,value=0;
-
-products
-.filter(p=>p.name.toLowerCase().includes(searchText))
-.forEach(p=>{
-stock += p.qty;
-value += p.qty * p.price;
-
-pHTML += `
+products.forEach(p=>{
+stock+=p.qty;
+value+=p.qty*p.price;
+pHTML+=`
 <tr>
 <td>${p.name}</td>
-<td><input type="number" value="${p.qty}" onchange="updateQty(${p.id}, this.value)"></td>
+<td>${p.qty}</td>
 <td>${p.price}</td>
 <td><button onclick="sell(${p.id})">Sell</button></td>
 <td><button class="delete" onclick="del(${p.id})">X</button></td>
 </tr>`;
 });
+productsTable.innerHTML=pHTML;
 
-productsTable.innerHTML = pHTML;
-
-/* SALES */
-let sHTML="",totalSales=0;
+let sHTML="", totalSales=0;
 sales.forEach(s=>{
 totalSales+=s.total;
-
 sHTML+=`
 <tr>
 <td>${s.name}</td>
@@ -302,7 +334,6 @@ sHTML+=`
 });
 salesTable.innerHTML=sHTML;
 
-/* STATS */
 pCount.innerText=products.length;
 stockSpan.innerText=stock;
 valueSpan.innerText=value;
@@ -312,17 +343,14 @@ updateChart();
 }
 
 /* CHART */
-let ctx=document.getElementById("chart").getContext("2d");
-let chart=new Chart(ctx,{
+const chart = new Chart(document.getElementById("chart"),{
 type:"bar",
 data:{labels:[],datasets:[{label:"Sales",data:[],backgroundColor:"#22c55e"}]}
 });
 
 function updateChart(){
 let map={};
-sales.forEach(s=>{
-map[s.name]=(map[s.name]||0)+s.total;
-});
+sales.forEach(s=>map[s.name]=(map[s.name]||0)+s.total);
 chart.data.labels=Object.keys(map);
 chart.data.datasets[0].data=Object.values(map);
 chart.update();
@@ -331,19 +359,10 @@ chart.update();
 /* THEME */
 function toggleTheme(){
 document.body.classList.toggle("light");
-let isLight=document.body.classList.contains("light");
-themeBtn.innerText=isLight?"🌙 Dark Mode":"☀️ Light Mode";
-localStorage.setItem("theme",isLight?"light":"dark");
-}
-
-if(localStorage.getItem("theme")==="light"){
-document.body.classList.add("light");
-themeBtn.innerText="☀️ Light Mode";
 }
 
 /* START */
 render();
-
 </script>
 
 </body>
